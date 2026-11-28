@@ -359,7 +359,7 @@ function renderPractice() {
       }`;
 
   if (isLearned && isRevealed) {
-    if (practiceMode === "review") $("hideKanji").onclick = () => { answerRevealed = false; renderPractice(); };
+    if (practiceMode === "review") $("hideKanji").onclick = () => { answerRevealed = false; invalidateRecognition(); renderPractice(); };
     $("relearn").onclick = () => {
       item.learned = false;
       answerRevealed = false;
@@ -386,6 +386,7 @@ function renderPractice() {
     };
     $("hideKanji").onclick = () => {
       answerRevealed = false;
+      invalidateRecognition();
       renderPractice();
     };
     $("markLearned").onclick = () => {
@@ -399,6 +400,7 @@ function renderPractice() {
     $("reveal").onclick = () => {
       answerRevealed = true;
       renderPractice();
+      checkDrawingAfterReveal(item);
     };
   }
 
@@ -747,6 +749,13 @@ ctx.lineWidth = 7;
 ctx.lineCap = "round";
 ctx.lineJoin = "round";
 let drawing = false;
+let drawnStrokes = 0;
+let drawingRevision = 0;
+function invalidateRecognition() {
+  drawingRevision++;
+  $("canvasWrap").classList.remove("recognition-match");
+  $("recognitionResult").textContent = "";
+}
 function pos(e) {
   let r = canvas.getBoundingClientRect();
   return [
@@ -755,8 +764,10 @@ function pos(e) {
   ];
 }
 canvas.onpointerdown = (e) => {
+  invalidateRecognition();
   ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--theme-accent").trim() || "#315d4b";
   drawing = true;
+  drawnStrokes++;
   canvas.setPointerCapture(e.pointerId);
   let [x, y] = pos(e);
   ctx.beginPath();
@@ -767,16 +778,128 @@ canvas.onpointerdown = (e) => {
 };
 canvas.onpointermove = (e) => {
   if (!drawing) return;
-  let [x, y] = pos(e);
-  ctx.lineTo(x, y);
+  // Giữ các điểm trung gian do trình duyệt gộp lại khi viết nhanh.
+  const points = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
+  for (const point of points.length ? points : [e]) {
+    const [x, y] = pos(point);
+    ctx.lineTo(x, y);
+  }
   ctx.stroke();
 };
 canvas.onpointerup = canvas.onpointercancel = () => (drawing = false);
 function clearCanvas() {
+  invalidateRecognition();
+  drawing = false; drawnStrokes = 0;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   $("canvasHint").style.display = "";
 }
 $("clearCanvas").onclick = clearCanvas;
+// DaKanji v2 ONNX: chỉ nạp khi người học yêu cầu; ảnh nét vẽ không rời trình duyệt.
+let recognizerPromise = null;
+async function getRecognizer() {
+  if (recognizerPromise) return recognizerPromise;
+  recognizerPromise = (async () => {
+    if (!window.ort) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        const timer = setTimeout(() => { script.remove(); reject(new Error("Tải thư viện nhận diện quá lâu")); }, 20000);
+        script.src = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js";
+        script.onload = () => { clearTimeout(timer); resolve(); };
+        script.onerror = () => { clearTimeout(timer); script.remove(); reject(new Error("Không tải được thư viện nhận diện")); };
+        document.head.appendChild(script);
+      });
+    }
+    window.ort.env.wasm.numThreads = 1;
+    window.ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
+    const [session, labelResponse] = await Promise.all([
+      window.ort.InferenceSession.create("recognition/char_classifier.onnx", { executionProviders: ["wasm"] }),
+      fetch("recognition/char_classifier_labels.txt")
+    ]);
+    if (!labelResponse.ok) throw new Error("Không tải được danh sách chữ của mô hình");
+    const labels = Array.from((await labelResponse.text()).trim());
+    if (labels.length !== 6507) throw new Error("Danh sách chữ không hợp lệ");
+    return { session, labels };
+  })();
+  try { return await recognizerPromise; }
+  catch (error) { recognizerPromise = null; throw error; }
+}
+function getDrawingTensor() {
+  const width = canvas.width, height = canvas.height;
+  const pixels = ctx.getImageData(0, 0, width, height).data;
+  let minX = width, minY = height, maxX = -1, maxY = -1;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (pixels[(y * width + x) * 4 + 3] > 20) {
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+  }
+  if (maxX < 0) return null;
+  const sourceWidth = maxX - minX + 1, sourceHeight = maxY - minY + 1;
+  const scale = 56 / Math.max(sourceWidth, sourceHeight);
+  const w = sourceWidth * scale, h = sourceHeight * scale;
+  const temp = document.createElement("canvas"); temp.width = temp.height = 64;
+  const t = temp.getContext("2d", { willReadFrequently: true });
+  t.drawImage(canvas, minX, minY, sourceWidth, sourceHeight, (64 - w) / 2, (64 - h) / 2, w, h);
+  const rgba = t.getImageData(0, 0, 64, 64).data;
+  const data = new Float32Array(64 * 64);
+  // Mô hình được huấn luyện bằng nét sáng trên nền đen; dùng alpha, không phụ thuộc màu theme.
+  for (let i = 0; i < data.length; i++) data[i] = rgba[i * 4 + 3];
+  return data;
+}
+// Đáp án phải nằm trong top 3, đạt điểm tối thiểu và không quá yếu so với dự đoán đứng đầu.
+async function checkDrawingAfterReveal(item) {
+  const result = $("recognitionResult");
+  if (drawing) return;
+  let data;
+  try { data = getDrawingTensor(); }
+  catch { result.textContent = "Không đọc được nét viết; hãy tự đối chiếu đáp án."; return; }
+  if (!data) return;
+  const revision = drawingRevision, targetId = item.id, targetKanji = item.kanji, inputStrokes = drawnStrokes;
+  const stillCurrent = () => drawingRevision === revision && answerRevealed && current === targetId && items.find((x) => x.id === targetId)?.kanji === targetKanji;
+  result.textContent = "Đang đối chiếu nét viết…";
+  try {
+    const { session, labels } = await getRecognizer();
+    if (!stillCurrent()) return;
+    // DaKanji thiếu 2 chữ; dùng dị thể có trong mô hình, không đồng nhất mọi biến thể.
+    const aliases = { "塡": "填", "頰": "頬" };
+    const modelChar = labels.includes(targetKanji) ? targetKanji : aliases[targetKanji];
+    const targetIndex = labels.indexOf(modelChar);
+    if (targetIndex < 0) { result.textContent = "Chữ này chưa được mô hình hỗ trợ; hãy tự đối chiếu đáp án."; return; }
+    const code = targetKanji.codePointAt(0).toString(16).padStart(5, "0");
+    // Số nét chỉ là tín hiệu phụ, không kiểm tra thứ tự hay hướng.
+    const referencePromise = Promise.race([
+      getStrokeSvg(code).then((svg) => svg.querySelectorAll("path[id*='-s']").length).catch(() => 0),
+      new Promise((resolve) => setTimeout(() => resolve(0), 1500))
+    ]);
+    const output = await session.run({ image: new window.ort.Tensor("float32", data, [1, 1, 64, 64]) });
+    const expectedStrokes = await referencePromise;
+    if (!stillCurrent()) return;
+    const probs = output.probs.data;
+    if (probs.length !== labels.length) throw new Error("Đầu ra mô hình không hợp lệ");
+    const score = probs[targetIndex];
+    let higher = 0, bestScore = 0;
+    for (let i = 0; i < probs.length; i++) {
+      if (probs[i] > score) higher++;
+      if (probs[i] > bestScore) bestScore = probs[i];
+    }
+    // Điểm tương đối là ngưỡng thực nghiệm, không phải xác suất đúng của nét viết.
+    const plausible = Number.isFinite(score) && score >= 0.10 && higher < 3 && score >= bestScore * 0.35;
+    const strokeMismatch = expectedStrokes > 0 && expectedStrokes <= 3 && inputStrokes !== expectedStrokes;
+    if (plausible && !strokeMismatch) {
+      $("canvasWrap").classList.add("recognition-match");
+      result.textContent = modelChar === targetKanji
+        ? "Nét viết có vẻ khớp với đáp án · Hãy tự kiểm tra lại các nét."
+        : `Có vẻ khớp với dị thể ${modelChar} · Hãy đối chiếu thêm với đáp án.`;
+    } else if (strokeMismatch && plausible) {
+      result.textContent = `Chưa chắc chắn: bạn viết ${inputStrokes} nét, mẫu tham khảo có ${expectedStrokes} nét. Hãy tự đối chiếu.`;
+    } else {
+      result.textContent = "Chưa xác nhận được nét viết; hãy tự đối chiếu đáp án.";
+    }
+  } catch (error) {
+    if (stillCurrent()) result.textContent = "Không tải được nhận diện; hãy tự đối chiếu đáp án và kiểm tra kết nối.";
+    console.error("DaKanji recognition:", error);
+  }
+}
 random();
 
 })();

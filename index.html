@@ -6,7 +6,7 @@
     <title>Nét Kanji — Luyện viết mỗi ngày</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="style.css?v=20261116-4" />
+    <link rel="stylesheet" href="style.css?v=20261116-8" />
   </head>
   <body>
     <div class="app">
@@ -156,12 +156,13 @@
                   </button>
                 </div>
               </div>
-              <div class="canvas-wrap">
+              <div class="canvas-wrap" id="canvasWrap">
                 <canvas id="canvas" width="600" height="600"></canvas>
                 <div class="canvas-hint" id="canvasHint">
                   Viết câu trả lời của bạn ở đây <span>↗</span>
                 </div>
               </div>
+              <div id="recognitionResult" class="recognition-result" role="status" aria-live="polite"></div>
               <div class="writing-foot">
                 <span>✧</span> Không cần hoàn hảo, cứ viết theo cách bạn nhớ.
               </div>
@@ -353,7 +354,7 @@
     </div>
     <div class="storage-conflict hidden" id="storageConflict" role="alert">Dữ liệu đã thay đổi ở tab khác. Để tránh ghi đè, hãy tải lại tab này. <button type="button" id="reloadData">Tải lại</button></div>
     <div id="toast"></div>
-    <script src="kanshudo-data.js?v=20261116-4"></script>
-    <script src="app.js?v=20261116-4"></script>
+    <script src="kanshudo-data.js?v=20261116-8"></script>
+    <script src="app.js?v=20261116-8"></script>
   </body>
 </html>

@@ -1300,3 +1300,11 @@ canvas:focus-visible {
 .hard-mode { display:flex; align-items:center; gap:6px; padding:0 10px; min-height:39px; background:#fff; border:1px solid var(--theme-border,#e2e9e2); border-radius:8px; color:var(--theme-ink,#4f6858); font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; }
 .hard-mode input { accent-color:var(--theme-accent,#315e4b); }
 .hard-mode span { color:var(--theme-muted,#9aa99c); font-weight:400; }
+
+.recognition-result { margin: 10px auto 0; max-width: 310px; color:var(--theme-ink,#4f6858); font-size:12px; line-height:1.5; }
+.recognition-result:empty { display:none; }
+:root .canvas-wrap.recognition-match, :root[data-theme] .canvas-wrap.recognition-match {
+  border-color: #a6d5ae;
+  background: linear-gradient(to right,transparent 49.8%,#c7e7cb 50%,transparent 50.2%), linear-gradient(to bottom,transparent 49.8%,#c7e7cb 50%,transparent 50.2%), #eaf8eb;
+  transition: background-color .25s, border-color .25s;
+}
