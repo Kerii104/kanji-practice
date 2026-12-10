@@ -5,11 +5,11 @@ Website luyện viết kanji bằng HTML, CSS và JavaScript thuần; không c�
 ## Các tệp chính
 
 - `index.html`: cấu trúc giao diện, nút và biểu mẫu.
-- `style.css`: phông chữ, màu sắc, bố cục và giao diện trên điện thoại.
+- `style.css`: phông chữ, màu sắc (bốn giao diện: Xanh lá, Tím nhạt, Xanh dương, Hatsune Miku), bố cục và giao diện trên điện thoại.
 - `app.js`: xử lý dữ liệu, luyện tập, thư viện, nhập/xuất và bảng tập viết. Các phần được đánh số bằng chú thích trong tệp.
 - `kanshudo-data.js`: dữ liệu tham khảo N5 đến N1. Mỗi mục có dạng `[kanji, cấp JLPT, âm Hán Việt, nghĩa, cách đọc]`.
 
-Giữ các tệp JavaScript theo đúng thứ tự nạp ở cuối `index.html`: `kanshudo-data.js`, sau đó `app.js`.
+`index.html` chỉ nạp `app.js`. `app.js` tự tải `kanshudo-data.js` khi cần (trình duyệt mới hoặc còn bước cập nhật dữ liệu chưa chạy), nên người dùng quay lại không phải tải tệp này.
 
 ## Chạy trên máy
 
@@ -19,14 +19,14 @@ Mở terminal trong thư mục này và chạy:
 python3 -m http.server 3000
 ```
 
-Truy cập `http://localhost:3000`. Tải lại trang sau khi sửa tệp. Thứ tự nét KanjiVG và phông chữ trực tuyến cần kết nối internet. Trên màn hình rộng, dùng nút **Thu gọn thanh bên** bên dưới menu để thu/mở sidebar; lựa chọn được ghi nhớ trên trình duyệt.
+Truy cập `http://localhost:3000`. Tải lại trang sau khi sửa tệp. Thứ tự nét KanjiVG và phông chữ trực tuyến cần kết nối internet. Trên màn hình rộng, dùng nút **Thu gọn thanh bên** ở cuối thanh bên để thu/mở sidebar; lựa chọn được ghi nhớ trên trình duyệt.
 
-Trong thẻ luyện tập, **Đã viết được** chỉ hiện đáp án; chữ chỉ chuyển sang danh sách đã học khi bấm **Thêm vào danh sách đã học**. Nút **Chữ khác** nằm ngay cạnh bảng tập viết.
+Trong thẻ luyện tập, **Đã viết được** chỉ hiện đáp án; chữ chỉ chuyển sang danh sách đã học khi bấm **Thêm vào danh sách đã học**. Nút **Chữ khác** nằm trong thẻ luyện tập (trên điện thoại là thanh nút phía dưới màn hình). Thứ tự nét hiện dưới bảng tập viết.
 
 ## Chỉnh sửa thường gặp
 
 - **Chữ và nhãn trên giao diện:** tìm nội dung tương ứng trong `index.html`. Nội dung của thẻ luyện tập và từng dòng thư viện được tạo bằng JavaScript trong `renderPractice()` và `renderLibrary()` của `app.js`.
-- **Màu và phông chữ:** chỉnh các biến ở đầu `style.css`, trong khối `:root`.
+- **Màu và phông chữ:** chỉnh các biến ở đầu `style.css`; mỗi giao diện có một khối `:root[data-theme="..."]`. Muốn thêm giao diện, cần thêm khối màu, một nút `.swatch` trong `index.html` và tên giao diện trong `themes` của `app.js` (cùng danh sách trong đoạn mã ở đầu `index.html`).
 - **Dữ liệu kanji có sẵn:** xem `kanshudo-data.js`. Với dữ liệu cá nhân, nên dùng chức năng sửa trực tiếp trên website.
 
 **Lưu ý:** Danh sách và tiến độ được lưu trong `localStorage` của trình duyệt. Việc sửa tệp dữ liệu mặc định không tự ghi đè danh sách đã lưu. Các khối cập nhật dữ liệu trong `app.js` chỉ chạy một lần trên mỗi trình duyệt; tránh thay đổi khóa lưu trữ hay xóa dữ liệu trình duyệt nếu chưa sao lưu. Dùng chức năng **Xuất dữ liệu** trước khi thử thay đổi lớn.
@@ -51,7 +51,7 @@ Trong thẻ luyện tập, **Đã viết được** chỉ hiện đáp án; ch�
 - Dữ liệu vẫn nằm trên một trình duyệt, không tự đồng bộ giữa thiết bị. Nên xuất JSON thường xuyên. Khi có nhiều tab cùng mở, ứng dụng sẽ cảnh báo thay đổi và ngăn lưu đè dữ liệu cũ.
 - Nhập JSON: **Gộp** chỉ thêm các chữ chưa có; **Thay thế** dùng danh sách trong tệp. Tệp rỗng, trùng chữ hay mục không hợp lệ sẽ bị từ chối.
 - Âm Hán Việt quá dài được rút gọn khi hiển thị; dữ liệu đầy đủ vẫn nằm trong mục **Sửa**. Nguồn dữ liệu có thể chứa biến âm ít gặp hoặc nghĩa chưa hoàn hảo, nên đối chiếu từ điển khi cần.
-- Sau mỗi lần chỉnh sửa và triển khai, tăng số phiên bản `?v=...` trên đường dẫn CSS/JS trong `index.html` để giảm việc dùng tệp cũ từ bộ nhớ đệm. Phiên bản hóa tệp không xóa dữ liệu người dùng.
+- Sau mỗi lần chỉnh sửa và triển khai, tăng số phiên bản `?v=...` trên đường dẫn CSS/JS trong `index.html` (và đường dẫn `kanshudo-data.js` trong `app.js`) để giảm việc dùng tệp cũ từ bộ nhớ đệm. Phiên bản hóa tệp không xóa dữ liệu người dùng.
 
 Bộ dữ liệu được đối chiếu với danh sách Kanshudo; cách đọc Nhật mới được kiểm tra theo KANJIDIC2 (một số chữ có nhiều cách đọc, không nhất thiết được liệt kê đầy đủ). Nghĩa tiếng Việt được đối chiếu với nguồn Kanjiba, nhưng chưa được xác minh độc lập toàn bộ; âm Hán Việt và nghĩa có thể thay đổi theo ngữ cảnh. Một số âm đã được đối chiếu thêm với [Từ điển Hán Nôm](https://hvdic.thivien.net/), [Nhật ngữ](https://trungtamnhatngu.edu.vn/blog/chinh-phuc-ki-thi-jlpt-voi-danh-sach-kanji-n4-1242/) và [Cosmos](https://tailieucosmos.com/wp-content/uploads/2018/05/2136-kanji.pdf).
 

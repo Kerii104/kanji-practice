@@ -1,9 +1,21 @@
-(() => {
+(async () => {
 // 1. Khởi tạo dữ liệu và cập nhật danh sách cũ khi cần
 const key = "net-kanji-v1";
 const kanshudoMigration = "net-kanji-kanshudo-n5n4-v1";
 const n3Migration = "net-kanji-kanshudo-n3-v1";
 const n2n1Migration = "net-kanji-kanshudo-n2n1-v1";
+
+function loadScript(src, timeout = 20000) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    const fail = () => { clearTimeout(timer); script.remove(); reject(new Error("Không tải được " + src)); };
+    const timer = setTimeout(fail, timeout);
+    script.src = src;
+    script.onload = () => { clearTimeout(timer); resolve(); };
+    script.onerror = fail;
+    document.head.appendChild(script);
+  });
+}
 
 function createKanji([kanji, jlpt, han, meaning, reading]) {
   return {
@@ -33,6 +45,16 @@ try {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   };
   throw new Error("Dữ liệu đã lưu không hợp lệ; dừng để tránh ghi đè.");
+}
+// Tệp dữ liệu mặc định khá lớn: chỉ tải khi trình duyệt mới hoặc còn bước cập nhật chưa chạy.
+const needsSeed = !Array.isArray(items) || [kanshudoMigration, n3Migration, n2n1Migration].some((flag) => !localStorage.getItem(flag));
+if (needsSeed) {
+  try {
+    await loadScript("kanshudo-data.js?v=20261210-1");
+  } catch {
+    document.getElementById("exerciseContent").innerHTML = '<div class="empty"><b>Không tải được dữ liệu kanji.</b>Hãy kiểm tra kết nối rồi tải lại trang. Dữ liệu của bạn chưa bị thay đổi.</div>';
+    return;
+  }
 }
 if (!Array.isArray(items)) {
   // Trình duyệt mới: chỉ sử dụng một nguồn dữ liệu mặc định.
@@ -139,13 +161,13 @@ let savedTrashSnapshot = rawTrash;
 let practiceMode = "learning";
 let recentIds = [];
 const $ = (id) => document.getElementById(id);
-const appShell = document.querySelector(".app");
+const root = document.documentElement;
 const sidebarToggle = $("sidebarToggle");
 const sidebarToggleLabel = sidebarToggle.querySelector(".sidebar-toggle-label");
 const sidebarPreferenceKey = "net-kanji-sidebar-collapsed-v1";
 
 function setSidebarCollapsed(collapsed) {
-  appShell.classList.toggle("sidebar-collapsed", collapsed);
+  root.classList.toggle("sidebar-collapsed", collapsed);
   const label = collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên";
   sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
   sidebarToggle.setAttribute("aria-label", label);
@@ -155,7 +177,7 @@ function setSidebarCollapsed(collapsed) {
 
 setSidebarCollapsed(localStorage.getItem(sidebarPreferenceKey) === "true");
 sidebarToggle.addEventListener("click", () => {
-  const collapsed = !appShell.classList.contains("sidebar-collapsed");
+  const collapsed = !root.classList.contains("sidebar-collapsed");
   setSidebarCollapsed(collapsed);
   localStorage.setItem(sidebarPreferenceKey, String(collapsed));
 });
@@ -195,21 +217,39 @@ window.addEventListener("storage", (event) => {
     if (banner) banner.classList.remove("hidden");
   }
 });
+const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+let toastTimer;
 function toast(s) {
+  clearTimeout(toastTimer);
   $("toast").textContent = s;
   $("toast").classList.add("show");
-  setTimeout(() => $("toast").classList.remove("show"), 2500);
+  toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2500);
 }
 // Giao diện được lưu riêng, không ảnh hưởng dữ liệu học.
 const themeKey = "net-kanji-theme-v1";
+const themes = { green: "Xanh lá", purple: "Tím nhạt", blue: "Xanh dương", miku: "Hatsune Miku" };
+const swatches = [...document.querySelectorAll("[data-theme-choice]")];
 function setTheme(theme) {
-  const safeTheme = ["green", "purple", "blue"].includes(theme) ? theme : "green";
-  document.documentElement.dataset.theme = safeTheme;
-  $("themeSelect").value = safeTheme;
+  const safeTheme = Object.hasOwn(themes, theme) ? theme : "green";
+  root.dataset.theme = safeTheme;
+  swatches.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.themeChoice === safeTheme)));
+  $("themeName").textContent = themes[safeTheme];
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--surface").trim();
   localStorage.setItem(themeKey, safeTheme);
 }
 setTheme(localStorage.getItem(themeKey));
-$("themeSelect").addEventListener("change", (event) => setTheme(event.target.value));
+// Thanh nhịp nhạc của giao diện Miku nảy một lần khi có sự kiện.
+function beat() {
+  if (root.dataset.theme !== "miku") return;
+  root.classList.remove("beat");
+  void root.offsetWidth;
+  root.classList.add("beat");
+}
+swatches.forEach((button) => button.addEventListener("click", () => {
+  setTheme(button.dataset.themeChoice);
+  recolorDrawing();
+  beat();
+}));
 
 // 3. Chọn chữ ngẫu nhiên và hiển thị thẻ luyện tập
 const levelInputs = [...document.querySelectorAll("#levelFilter input[value]")];
@@ -315,48 +355,45 @@ function renderPractice() {
   $("counter").textContent = eligible().length + (practiceMode === "review" ? " chữ để ôn" : practiceMode === "focus" ? " chữ đã chọn" : " chữ đang chờ");
   $("previousBtn").disabled = practiceHistory.length === 0;
   if (!item) {
+    $("strokeArea").innerHTML = "";
     $("exerciseContent").innerHTML =
-      `<div class="empty">✧<br><b>${practiceMode === "review" ? "Chưa có chữ đã học để ôn!" : practiceMode === "focus" ? "Danh sách đang học chưa có chữ phù hợp!" : "Không có chữ nào đang chờ!"}</b><br>${practiceMode === "review" ? "Hãy chọn cấp độ khác hoặc thêm chữ vào danh sách đã học." : practiceMode === "focus" ? "Hãy đổi cấp độ hoặc thêm chữ vào danh sách đang học sau khi xem đáp án." : "Hãy chọn cấp độ có chữ chưa thuộc, thêm chữ mới hoặc chọn học lại trong thư viện."}</div>`;
+      `<div class="empty"><b>${practiceMode === "review" ? "Chưa có chữ đã học để ôn!" : practiceMode === "focus" ? "Danh sách đang học chưa có chữ phù hợp!" : "Không có chữ nào đang chờ!"}</b>${practiceMode === "review" ? "Hãy chọn cấp độ khác hoặc thêm chữ vào danh sách đã học." : practiceMode === "focus" ? "Hãy đổi cấp độ hoặc thêm chữ vào danh sách đang học sau khi xem đáp án." : "Hãy chọn cấp độ có chữ chưa thuộc, thêm chữ mới hoặc chọn học lại trong thư viện."}</div>`;
     return;
   }
 
   const isLearned = Boolean(item.learned);
   const isRevealed = practiceMode === "review" ? answerRevealed : isLearned || answerRevealed;
   const status = practiceMode === "review"
-    ? (isRevealed ? "◌ &nbsp; Đang ôn · Đáp án đã hiện" : "◌ &nbsp; Đang ôn chữ đã học")
+    ? (isRevealed ? "Đang ôn · Đáp án đã hiện" : "Đang ôn chữ đã học")
     : isLearned
-    ? "<span>●</span> Đã thêm vào danh sách đã học"
+    ? "✓ Đã thêm vào danh sách đã học"
     : isRevealed
-      ? "◌ &nbsp; Đáp án đã hiện · Chữ vẫn đang học"
-      : "◌ &nbsp; Chữ kanji đang được ẩn";
+      ? "Đáp án đã hiện · Chữ vẫn đang học"
+      : "Chữ kanji đang được ẩn";
+  const button = (id, kind, iconName, label) => `<button class="${kind}" id="${id}" type="button">${icon(iconName)} ${label}</button>`;
   const actions = practiceMode === "review"
-    ? (isRevealed ? '<button class="secondary" id="relearn">↺ &nbsp; Đưa về đang học</button>' : '<button class="primary" id="reveal">✓ &nbsp; Xem đáp án</button>')
+    ? (isRevealed ? button("relearn", "secondary", "undo", "Đưa về đang học") : button("reveal", "primary", "eye", "Xem đáp án"))
     : isLearned
-    ? '<button class="secondary" id="relearn">↺ &nbsp; Học lại chữ này</button>'
+    ? button("relearn", "secondary", "undo", "Học lại chữ này")
     : isRevealed
-      ? '<button class="primary" id="markLearned">＋ &nbsp; Thêm vào danh sách đã học</button>'
-      : '<button class="primary" id="reveal">✓ &nbsp; Đã viết được &nbsp; · &nbsp; Xem đáp án</button>';
+      ? button("markLearned", "primary", "check", "Thêm vào danh sách đã học")
+      : button("reveal", "primary", "eye", "Đã viết được · Xem đáp án");
 
   $("exerciseContent").innerHTML =
-    `<div class="kanji-display">${isRevealed ? `<div class="revealed">${esc(item.kanji)}</div>` : '<div class="mystery">?</div>'}</div>
-      <div class="status">${status}${!isLearned && item.focus ? ' <span class="focus-indicator"> · Trong danh sách đang học</span>' : ""}</div>
-      <div class="clues">
-      <div class="clue"><small>CẤP ĐỘ JLPT</small>
-        <b class="badge">${esc(item.jlpt || "—")}</b>
+    `<div class="clues">
+        <span class="badge">${item.jlpt ? "JLPT " + esc(item.jlpt) : "Chưa phân loại"}</span>
+        <h2 class="han" title="Âm Hán Việt: ${esc(item.han)}">${esc(shortHan(item.han))}</h2>
+        <p class="meaning" title="Ý nghĩa">${esc(item.meaning)}</p>
       </div>
-      <div class="clue"><small>ÂM HÁN VIỆT</small>
-        <b title="${esc(item.han)}">${esc(shortHan(item.han))}</b>
-      </div>
-      <div class="clue"><small>Ý NGHĨA</small>
-        <b>${esc(item.meaning)}</b>
-      </div></div>
+      <div class="kanji-display"><div class="pad">${isRevealed ? `<div class="revealed" lang="ja">${esc(item.kanji)}</div>` : '<div class="mystery" aria-label="Chữ đang được ẩn">?</div>'}</div></div>
+      <div class="after">
+      <p class="status">${status}${!isLearned && item.focus ? ' <span class="focus-indicator"> · Trong danh sách đang học</span>' : ""}</p>
       ${isRevealed && !isLearned ? `<div class="focus-action"><button class="focus-toggle ${item.focus ? "selected" : ""}" id="focusKanji" type="button" aria-pressed="${item.focus === true}">${item.focus ? "✓ Đã trong danh sách đang học · Bỏ chọn" : "＋ Thêm vào danh sách đang học"}</button></div>` : ""}
-      <div class="exercise-actions">${actions}<div class="exercise-secondary-actions">${isRevealed && (!isLearned || practiceMode === "review") ? '<button class="secondary hide-kanji-btn" id="hideKanji" type="button" aria-label="Ẩn lại chữ kanji">Ẩn chữ</button>' : ""}<button class="secondary card-random-btn" id="randomBtn" type="button" title="Chọn một chữ khác đang học">↻ &nbsp; Chữ khác</button></div></div>${
-        isRevealed
-          ? `<div class="stroke-area" id="strokeArea"><b>✎ &nbsp; Thứ tự nét</b><div id="strokeContent">Đang tải hướng dẫn nét...</div>
-      <div style="margin-top:8px;color:#9aa99c">Cách đọc: ${esc(item.reading || "Chưa thêm")} · Nguồn: <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a></div></div>`
-          : ""
-      }`;
+      <div class="exercise-actions">${actions}<div class="exercise-secondary-actions">${isRevealed && (!isLearned || practiceMode === "review") ? `<button class="secondary" id="hideKanji" type="button" aria-label="Ẩn lại chữ kanji">${icon("eyeoff")} Ẩn chữ</button>` : ""}<button class="secondary" id="randomBtn" type="button" title="Chọn một chữ khác">${icon("shuffle")} Chữ khác</button></div></div></div>`;
+  $("strokeArea").innerHTML = isRevealed
+    ? `<div class="stroke-area"><p class="stroke-title">Thứ tự nét</p><div id="strokeContent">Đang tải hướng dẫn nét...</div>
+      <p class="reading">Cách đọc: <span lang="ja">${esc(item.reading || "Chưa thêm")}</span> · Nguồn: <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a></p></div>`
+    : "";
 
   if (isLearned && isRevealed) {
     if (practiceMode === "review") $("hideKanji").onclick = () => { answerRevealed = false; invalidateRecognition(); renderPractice(); };
@@ -400,17 +437,21 @@ function renderPractice() {
     $("reveal").onclick = () => {
       answerRevealed = true;
       renderPractice();
+      beat();
       checkDrawingAfterReveal(item);
     };
   }
 
   if (isRevealed) loadStroke(item);
+  // Tải sẵn hình thứ tự nét để lúc xem đáp án hiện ra ngay.
+  else getStrokeSvg(strokeCode(item.kanji)).catch(() => {});
 }
 // 4. Tải SVG thứ tự nét từ KanjiVG
 let strokeRequest = 0;
 // Lưu SVG đã làm sạch trong phiên để không tải lại khi quay lại cùng chữ.
 const strokeCache = new Map();
 const strokePending = new Map();
+function strokeCode(kanji) { return kanji.codePointAt(0).toString(16).padStart(5, "0"); }
 async function getStrokeSvg(code) {
   if (strokeCache.has(code)) return strokeCache.get(code);
   if (strokePending.has(code)) return strokePending.get(code);
@@ -435,7 +476,7 @@ async function getStrokeSvg(code) {
 async function loadStroke(item) {
   const requestId = ++strokeRequest;
   const targetElement = $("strokeContent");
-  let code = item.kanji.codePointAt(0).toString(16).padStart(5, "0");
+  const code = strokeCode(item.kanji);
   try {
     const svg = await getStrokeSvg(code);
     let target = $("strokeContent");
@@ -499,10 +540,10 @@ function renderLibrary() {
         .map(
           (x) =>
             `<div class="list-row">
-      <div class="list-kanji">${esc(x.kanji)}</div>
-      <div class="list-info"><b title="${esc(x.han)}">${esc(shortHan(x.han))} <span class="badge">${esc(x.jlpt || "—")}</span></b><small>${esc(x.meaning)}${x.reading ? " · " + esc(x.reading) : ""}</small></div><span class="list-status ${x.learned ? "done" : ""}">${x.learned ? "✓ Đã viết được" : x.focus ? "✦ Danh sách đang học" : "◌ Chưa thuộc"}</span>${!x.learned ? `<button class="row-btn" data-action="focus" data-id="${esc(x.id)}">${x.focus ? "Bỏ khỏi danh sách" : "Thêm vào danh sách"}</button>` : ""}<button class="row-btn" data-action="toggle" data-id="${esc(x.id)}">${x.learned ? "Học lại" : "Đánh dấu đã viết"}</button>
-      <button class="row-btn" data-action="edit" data-id="${esc(x.id)}">Sửa</button>
-      <button class="row-btn delete" data-action="delete" data-id="${esc(x.id)}">Xóa</button></div>`,
+      <div class="list-kanji" lang="ja">${esc(x.kanji)}</div>
+      <div class="list-info"><b title="${esc(x.han)}">${esc(shortHan(x.han))} <span class="badge">${esc(x.jlpt || "—")}</span></b><small>${esc(x.meaning)}${x.reading ? " · " + esc(x.reading) : ""}</small></div><span class="list-status ${x.learned ? "done" : ""}">${x.learned ? "✓ Đã viết được" : x.focus ? "★ Danh sách đang học" : "Chưa thuộc"}</span><div class="row-actions">${!x.learned ? `<button class="row-btn" data-action="focus" data-id="${esc(x.id)}">${x.focus ? "Bỏ khỏi danh sách" : "Thêm vào danh sách"}</button>` : ""}<button class="row-btn" data-action="toggle" data-id="${esc(x.id)}">${x.learned ? "Học lại" : "Đánh dấu đã viết"}</button>
+<button class="row-btn" data-action="edit" data-id="${esc(x.id)}">Sửa</button>
+      <button class="row-btn delete" data-action="delete" data-id="${esc(x.id)}">Xóa</button></div></div>`,
         )
         .join("")
     : '<div class="card empty">Không tìm thấy chữ nào. Hãy thử tìm kiếm khác hoặc thêm chữ mới.</div>';
@@ -510,10 +551,14 @@ function renderLibrary() {
 function showPage(page) {
   document
     .querySelectorAll(".nav")
-    .forEach((n) => n.classList.toggle("active", n.dataset.page === page));
+    .forEach((n) => {
+      n.classList.toggle("active", n.dataset.page === page);
+      if (n.dataset.page === page) n.setAttribute("aria-current", "page");
+      else n.removeAttribute("aria-current");
+    });
+  window.scrollTo(0, 0);
   $("practicePage").classList.toggle("hidden", page !== "practice");
   $("libraryPage").classList.toggle("hidden", page !== "library");
-  $("crumb").textContent = page === "practice" ? "Luyện tập" : "Thư viện kanji";
   if (page === "library") renderLibrary();
   else {
     let x = items.find((i) => i.id === current);
@@ -741,79 +786,107 @@ document.querySelectorAll(".modal").forEach(
       if (e.target === m) m.classList.add("hidden");
     }),
 );
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  closeImport();
+  document.querySelectorAll(".modal").forEach((m) => m.classList.add("hidden"));
+  $("levelPicker").open = false;
+});
 // 9. Bảng tập viết bằng chuột hoặc cảm ứng
 const canvas = $("canvas"),
   ctx = canvas.getContext("2d");
-ctx.strokeStyle = "#315d4b";
-ctx.lineWidth = 7;
-ctx.lineCap = "round";
-ctx.lineJoin = "round";
-let drawing = false;
+let activePointer = null;
+let lastPoint = null;
 let drawnStrokes = 0;
 let drawingRevision = 0;
+const penColor = () => getComputedStyle(root).getPropertyValue("--pen").trim() || "#315d4b";
+// Đổi giao diện thì đổi luôn màu các nét đã viết (độ trong suốt giữ nguyên).
+function recolorDrawing() {
+  ctx.save();
+  ctx.globalCompositeOperation = "source-in";
+  ctx.fillStyle = penColor();
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.restore();
+}
 function invalidateRecognition() {
   drawingRevision++;
   $("canvasWrap").classList.remove("recognition-match");
   $("recognitionResult").textContent = "";
 }
-function pos(e) {
-  let r = canvas.getBoundingClientRect();
+function toCanvas(e, r) {
   return [
     ((e.clientX - r.left) * canvas.width) / r.width,
     ((e.clientY - r.top) * canvas.height) / r.height,
   ];
 }
 canvas.onpointerdown = (e) => {
+  // Bỏ qua chuột phải và ngón tay/lòng bàn tay thứ hai khi đang viết.
+  if (activePointer !== null || e.button !== 0) return;
   invalidateRecognition();
-  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--theme-accent").trim() || "#315d4b";
-  drawing = true;
+  ctx.strokeStyle = penColor();
+  ctx.lineWidth = 7;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  activePointer = e.pointerId;
   drawnStrokes++;
   canvas.setPointerCapture(e.pointerId);
-  let [x, y] = pos(e);
+  lastPoint = toCanvas(e, canvas.getBoundingClientRect());
   ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x + 0.1, y + 0.1);
+  ctx.moveTo(...lastPoint);
+  ctx.lineTo(lastPoint[0] + 0.1, lastPoint[1] + 0.1);
   ctx.stroke();
   $("canvasHint").style.display = "none";
+  warmRecognizer();
 };
 canvas.onpointermove = (e) => {
-  if (!drawing) return;
+  if (e.pointerId !== activePointer) return;
   // Giữ các điểm trung gian do trình duyệt gộp lại khi viết nhanh.
   const points = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
+  const rect = canvas.getBoundingClientRect();
+  // Chỉ vẽ đoạn mới, không vẽ lại cả nét, để nét dài vẫn mượt.
+  ctx.beginPath();
+  ctx.moveTo(...lastPoint);
   for (const point of points.length ? points : [e]) {
-    const [x, y] = pos(point);
-    ctx.lineTo(x, y);
+    lastPoint = toCanvas(point, rect);
+    ctx.lineTo(...lastPoint);
   }
   ctx.stroke();
 };
-canvas.onpointerup = canvas.onpointercancel = () => (drawing = false);
+canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
+  if (e.pointerId === activePointer) activePointer = null;
+};
 function clearCanvas() {
   invalidateRecognition();
-  drawing = false; drawnStrokes = 0;
+  activePointer = null; drawnStrokes = 0;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   $("canvasHint").style.display = "";
 }
 $("clearCanvas").onclick = clearCanvas;
-// DaKanji v2 ONNX: chỉ nạp khi người học yêu cầu; ảnh nét vẽ không rời trình duyệt.
+// DaKanji v2 ONNX: chỉ chạy khi người học xem đáp án; ảnh nét vẽ không rời trình duyệt.
+// Dùng bản ONNX Runtime chỉ có WASM: tệp phải tải nhỏ hơn nhiều so với bản đầy đủ.
+const ortBase = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
+const modelUrl = "recognition/char_classifier.onnx";
+const labelsUrl = "recognition/char_classifier_labels.txt";
+let recognizerWarmed = false;
+// Khi bắt đầu viết, tải sẵn các tệp vào bộ nhớ đệm (không khởi chạy mô hình để nét viết không bị khựng).
+function warmRecognizer() {
+  if (recognizerWarmed || navigator.connection?.saveData) return;
+  recognizerWarmed = true;
+  for (const url of [ortBase + "ort.wasm.min.js", ortBase + "ort-wasm-simd-threaded.wasm", modelUrl, labelsUrl]) {
+    // Dùng fetch vì Safari không hỗ trợ <link rel="prefetch">; đọc hết nội dung để trình duyệt lưu đệm.
+    fetch(url, { priority: "low" }).then((response) => response.arrayBuffer()).catch(() => {});
+  }
+}
 let recognizerPromise = null;
 async function getRecognizer() {
   if (recognizerPromise) return recognizerPromise;
   recognizerPromise = (async () => {
-    if (!window.ort) {
-      await new Promise((resolve, reject) => {
-        const script = document.createElement("script");
-        const timer = setTimeout(() => { script.remove(); reject(new Error("Tải thư viện nhận diện quá lâu")); }, 20000);
-        script.src = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js";
-        script.onload = () => { clearTimeout(timer); resolve(); };
-        script.onerror = () => { clearTimeout(timer); script.remove(); reject(new Error("Không tải được thư viện nhận diện")); };
-        document.head.appendChild(script);
-      });
-    }
+    if (!window.ort) await loadScript(ortBase + "ort.wasm.min.js");
     window.ort.env.wasm.numThreads = 1;
-    window.ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
+    window.ort.env.wasm.wasmPaths = ortBase;
     const [session, labelResponse] = await Promise.all([
-      window.ort.InferenceSession.create("recognition/char_classifier.onnx", { executionProviders: ["wasm"] }),
-      fetch("recognition/char_classifier_labels.txt")
+      window.ort.InferenceSession.create(modelUrl, { executionProviders: ["wasm"] }),
+      fetch(labelsUrl)
     ]);
     if (!labelResponse.ok) throw new Error("Không tải được danh sách chữ của mô hình");
     const labels = Array.from((await labelResponse.text()).trim());
@@ -849,7 +922,7 @@ function getDrawingTensor() {
 // Đáp án phải nằm trong top 3, đạt điểm tối thiểu và không quá yếu so với dự đoán đứng đầu.
 async function checkDrawingAfterReveal(item) {
   const result = $("recognitionResult");
-  if (drawing) return;
+  if (activePointer !== null) return;
   let data;
   try { data = getDrawingTensor(); }
   catch { result.textContent = "Không đọc được nét viết; hãy tự đối chiếu đáp án."; return; }
@@ -865,7 +938,7 @@ async function checkDrawingAfterReveal(item) {
     const modelChar = labels.includes(targetKanji) ? targetKanji : aliases[targetKanji];
     const targetIndex = labels.indexOf(modelChar);
     if (targetIndex < 0) { result.textContent = "Chữ này chưa được mô hình hỗ trợ; hãy tự đối chiếu đáp án."; return; }
-    const code = targetKanji.codePointAt(0).toString(16).padStart(5, "0");
+    const code = strokeCode(targetKanji);
     // Số nét chỉ là tín hiệu phụ, không kiểm tra thứ tự hay hướng.
     const referencePromise = Promise.race([
       getStrokeSvg(code).then((svg) => svg.querySelectorAll("path[id*='-s']").length).catch(() => 0),
@@ -887,6 +960,7 @@ async function checkDrawingAfterReveal(item) {
     const strokeMismatch = expectedStrokes > 0 && expectedStrokes <= 3 && inputStrokes !== expectedStrokes;
     if (plausible && !strokeMismatch) {
       $("canvasWrap").classList.add("recognition-match");
+      beat();
       result.textContent = modelChar === targetKanji
         ? "Nét viết có vẻ khớp với đáp án · Hãy tự kiểm tra lại các nét."
         : `Có vẻ khớp với dị thể ${modelChar} · Hãy đối chiếu thêm với đáp án.`;
