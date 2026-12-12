@@ -40,6 +40,8 @@ Trong thẻ luyện tập, **Đã viết được** chỉ hiện đáp án; ch�
 
 ## Luyện tập và an toàn dữ liệu
 
+- Bấm nút nhỏ ở góc trên khung lời nhắn để sửa hoặc để trống cả hai dòng. Khi để trống, nút sửa vẫn hiển thị để có thể nhập lại. Thiết lập chỉ lưu ở trình duyệt, không có trong tệp xuất JSON; trên màn hình rộng cần mở thanh bên để thấy khung.
+
 - Thư viện chia trang và tối ưu tìm kiếm không dấu; sau khi nhập, kết quả cập nhật sau một khoảng nghỉ ngắn. Hình nét viết đã tải thành công được lưu tạm trong phiên để xem lại nhanh hơn, tối đa 100 chữ.
 
 - **Chế độ khó** mặc định tắt, ẩn N2–N1 khỏi luyện tập và các thống kê tổng quan; thư viện vẫn luôn hiển thị toàn bộ. Khi bật, hãy chọn N2 và/hoặc N1 trong bộ lọc cấp độ. Thiết lập được lưu trong trình duyệt; tắt chế độ khó sẽ bỏ chọn hai cấp này.
@@ -68,3 +70,9 @@ Kiểm thử kỹ thuật: 400 mẫu chữ in tổng hợp (40 chữ mỗi cấp
 Lựa chọn mô hình: giữ DaKanji thay vì LT8 vì DaKanji có nhãn trực tiếp cho 2.134/2.136 chữ, tệp khoảng 2,2 MB; LT8 khoảng 11 MB và có 2.104/2.136 nhãn. Trên 400 hình chữ in ở hai phông, DaKanji và LT8 có top-1 lần lượt 390/400 và 394/400, top-3 đều 399/400. Đây không phải kiểm thử chữ viết tay thực tế và chưa chứng minh LT8 tốt hơn đối với người dùng. LT8 cần kiểm tra quyền phân phối do điều kiện dữ liệu huấn luyện.
 
 Trong thử nghiệm chữ in riêng trên DaKanji (400 hình), thêm điều kiện điểm tương đối 35% làm số lần mục tiêu đúng được chấp nhận giảm từ 398 xuống 395, đồng thời số nhãn khác lọt top 3 và được chấp nhận giảm từ 40 xuống 22. Các nhãn khác có thể gồm dị thể; các con số không đại diện cho tỷ lệ lỗi thực tế khi viết tay, và ngưỡng cần tiếp tục kiểm tra.
+
+## Từ vựng minh họa
+
+Sau khi xem đáp án, phần **Từ ngữ thường gặp** hiển thị ngay dưới ô kanji với tối đa ba ví dụ có chữ đó, kèm cách đọc và nghĩa ngắn. **Thứ tự nét** vẫn nằm riêng dưới bảng tập viết. `vocabulary.json` được tải khi cần, không ghi đè tiến độ hay chữ tự sửa; nếu chữ chưa có dữ liệu sẽ hiện thông báo. Tệp này cần được tải lên cùng dự án.
+
+Dữ liệu trích chọn và rút gọn từ [Hantu](https://github.com/khangtran2403/hantu), sử dụng JMdict của EDRDG và từ điển [Nhật–Việt của Bunchaway](https://github.com/bunchaway/tu-dien-nhat-viet); dữ liệu dẫn xuất theo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Hantu cho biết nghĩa tiếng Việt có mục dịch máy và sửa thủ công; nghĩa chỉ mang tính tham khảo, có thể chưa chính xác hoặc không phù hợp mọi ngữ cảnh. Một số mục (叱る, 剥がす, 岬, 芯, 畝, 虞) được bổ sung thủ công; chưa có ví dụ cho 阜, 朕, 弐.

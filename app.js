@@ -379,6 +379,18 @@ function renderPractice() {
       ? button("markLearned", "primary", "check", "Thêm vào danh sách đã học")
       : button("reveal", "primary", "eye", "Đã viết được · Xem đáp án");
 
+  const vocabulary = isRevealed
+    ? `<section class="vocab-area" aria-labelledby="vocabTitle">
+        <div class="vocab-head">
+          <h3 id="vocabTitle">Từ ngữ thường gặp</h3>
+        </div>
+        <div class="vocab-content" id="vocabContent" aria-live="polite" aria-busy="true">
+          <div class="vocab-loading"><span class="vocab-spinner" aria-hidden="true"></span>Đang tải từ vựng…</div>
+        </div>
+        <p class="vocab-source">Nguồn: <a href="https://github.com/khangtran2403/hantu" target="_blank" rel="noopener">Hantu</a> · Nghĩa tham khảo, có thể thay đổi theo ngữ cảnh.</p>
+      </section>`
+    : "";
+
   $("exerciseContent").innerHTML =
     `<div class="clues">
         <span class="badge">${item.jlpt ? "JLPT " + esc(item.jlpt) : "Chưa phân loại"}</span>
@@ -389,7 +401,8 @@ function renderPractice() {
       <div class="after">
       <p class="status">${status}${!isLearned && item.focus ? ' <span class="focus-indicator"> · Trong danh sách đang học</span>' : ""}</p>
       ${isRevealed && !isLearned ? `<div class="focus-action"><button class="focus-toggle ${item.focus ? "selected" : ""}" id="focusKanji" type="button" aria-pressed="${item.focus === true}">${item.focus ? "✓ Đã trong danh sách đang học · Bỏ chọn" : "＋ Thêm vào danh sách đang học"}</button></div>` : ""}
-      <div class="exercise-actions">${actions}<div class="exercise-secondary-actions">${isRevealed && (!isLearned || practiceMode === "review") ? `<button class="secondary" id="hideKanji" type="button" aria-label="Ẩn lại chữ kanji">${icon("eyeoff")} Ẩn chữ</button>` : ""}<button class="secondary" id="randomBtn" type="button" title="Chọn một chữ khác">${icon("shuffle")} Chữ khác</button></div></div></div>`;
+      <div class="exercise-actions">${actions}<div class="exercise-secondary-actions">${isRevealed && (!isLearned || practiceMode === "review") ? `<button class="secondary" id="hideKanji" type="button" aria-label="Ẩn lại chữ kanji">${icon("eyeoff")} Ẩn chữ</button>` : ""}<button class="secondary" id="randomBtn" type="button" title="Chọn một chữ khác">${icon("shuffle")} Chữ khác</button></div></div>
+      ${vocabulary}</div>`;
   $("strokeArea").innerHTML = isRevealed
     ? `<div class="stroke-area"><p class="stroke-title">Thứ tự nét</p><div id="strokeContent">Đang tải hướng dẫn nét...</div>
       <p class="reading">Cách đọc: <span lang="ja">${esc(item.reading || "Chưa thêm")}</span> · Nguồn: <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a></p></div>`
@@ -442,9 +455,36 @@ function renderPractice() {
     };
   }
 
-  if (isRevealed) loadStroke(item);
+  if (isRevealed) { loadStroke(item); loadVocabulary(item); }
   // Tải sẵn hình thứ tự nét để lúc xem đáp án hiện ra ngay.
   else getStrokeSvg(strokeCode(item.kanji)).catch(() => {});
+}
+// 4a. Từ vựng chỉ tải khi xem đáp án, không sửa dữ liệu cá nhân.
+let vocabularyPromise = null;
+function getVocabulary() {
+  if (!vocabularyPromise) vocabularyPromise = fetch("vocabulary.json?v=20261212-1")
+    .then((response) => { if (!response.ok) throw new Error("Không tải được từ vựng"); return response.json(); })
+    .catch((error) => { vocabularyPromise = null; throw error; });
+  return vocabularyPromise;
+}
+async function loadVocabulary(item) {
+  const target = $("vocabContent");
+  if (!target) return;
+  const isCurrentTarget = () => $("vocabContent") === target;
+  try {
+    const data = await getVocabulary();
+    if (!isCurrentTarget() || current !== item.id || !answerRevealed && !item.learned) return;
+    const words = Array.isArray(data[item.kanji]) ? data[item.kanji] : [];
+    target.setAttribute("aria-busy", "false");
+    target.innerHTML = words.length
+      ? `<ol class="vocab-list">${words.map(([word, reading, meaning], index) => `<li><span class="vocab-number" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span><div class="vocab-entry"><div class="vocab-japanese"><span class="vocab-word" lang="ja">${esc(word)}</span><span class="vocab-reading" lang="ja">${esc(reading)}</span></div><p class="vocab-meaning">${esc(meaning)}</p></div></li>`).join("")}</ol>`
+      : '<p class="vocab-empty">Chưa có từ ví dụ cho chữ này.</p>';
+  } catch {
+    if (isCurrentTarget()) {
+      target.setAttribute("aria-busy", "false");
+      target.innerHTML = '<p class="vocab-empty">Không tải được từ vựng. Hãy kiểm tra kết nối và thử xem đáp án lại.</p>';
+    }
+  }
 }
 // 4. Tải SVG thứ tự nét từ KanjiVG
 let strokeRequest = 0;
@@ -776,6 +816,37 @@ function commitImport(mode) {
 }
 $("mergeImport").onclick = () => commitImport("merge");
 $("replaceImport").onclick = () => commitImport("replace");
+// Lời nhắn thanh bên là tùy chọn riêng, không thay đổi thư viện và tiến độ.
+const quoteKey = "net-kanji-personal-quote-v1";
+const defaultQuote = { main: "Chậm một nét,\nnhớ thêm một chữ.", sub: "Mỗi ngày một chút, bạn nhé." };
+let personalQuote = defaultQuote;
+try {
+  const saved = JSON.parse(localStorage.getItem(quoteKey));
+  if (saved && typeof saved.main === "string" && typeof saved.sub === "string") personalQuote = saved;
+} catch { /* Giữ lời nhắn mặc định nếu dữ liệu cũ không hợp lệ. */ }
+function renderQuote() {
+  $("quoteMain").textContent = personalQuote.main;
+  $("quoteSub").textContent = personalQuote.sub;
+  $("quoteMain").hidden = !personalQuote.main.trim();
+  $("quoteSub").hidden = !personalQuote.sub.trim();
+  document.querySelector(".side-quote").classList.toggle("quote-empty", !personalQuote.main.trim() && !personalQuote.sub.trim());
+}
+renderQuote();
+$("editQuoteBtn").onclick = () => {
+  $("quoteMainInput").value = personalQuote.main;
+  $("quoteSubInput").value = personalQuote.sub;
+  $("quoteModal").classList.remove("hidden");
+  $("quoteMainInput").focus();
+};
+function closeQuote() { $("quoteModal").classList.add("hidden"); $("editQuoteBtn").focus(); }
+$("closeQuote").onclick = $("cancelQuote").onclick = closeQuote;
+$("quoteForm").onsubmit = (event) => {
+  event.preventDefault();
+  const next = { main: $("quoteMainInput").value.trim(), sub: $("quoteSubInput").value.trim() };
+  try { localStorage.setItem(quoteKey, JSON.stringify(next)); }
+  catch { alert("Không thể lưu lời nhắn. Hãy kiểm tra quyền hoặc dung lượng lưu trữ của trình duyệt."); return; }
+  personalQuote = next; renderQuote(); closeQuote();
+};
 // 8. Hộp hướng dẫn
 $("helpBtn").onclick = () => $("helpModal").classList.remove("hidden");
 $("closeHelp").onclick = $("gotIt").onclick = () =>

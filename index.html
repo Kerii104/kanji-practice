@@ -18,8 +18,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Klee+One:wght@600&display=swap" />
-    <link rel="stylesheet" href="style.css?v=20261211-1" />
-    <script src="app.js?v=20261211-1" defer></script>
+    <link rel="stylesheet" href="style.css?v=20261212-7" />
+    <script src="app.js?v=20261212-7" defer></script>
   </head>
   <body>
     <svg class="sprite" aria-hidden="true"><symbol id="i-brush" viewBox="0 0 24 24"><path d="M18.4 3.2a2 2 0 0 1 2.8 2.8L12 15.2 8.8 12z"/><path d="M7.6 13.6c-2.4 0-3.6 1.6-3.6 3.6 0 1.4-.6 2.4-1.8 3 1.2.6 2.4.8 3.600.8 3 0 5-1.800 5-4.200z"/></symbol><symbol id="i-library" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.500" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.500" width="7.5" height="7.5" rx="1.5"/><rect x="13.500" y="13.500" width="7.5" height="7.5" rx="1.5"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.2a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.2-2.6 3.8"/><path d="M12 17.3v.1"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 9h10a6 6 0 0 1 0 12h-3"/><path d="M8 4 3 9l5 5"/></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.700"/><path d="M20 3v5h-5"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></symbol><symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M4 4l16 16"/><path d="M9.5 5.800C10.300 5.600 11.100 5.500 12 5.500c6 0 9.500 6.500 9.500 6.500a17 17 0 0 1-2.800 3.600M6.200 7.300C3.800 9.200 2.500 12 2.500 12S6 18.500 12 18.500c1.600 0 3-.4 4.300-1.100"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.5 4.5L19 7.500"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol></svg>
@@ -36,9 +36,10 @@
           <button class="nav" type="button" data-page="library" aria-label="Thư viện kanji" title="Thư viện kanji"><svg class="icon" aria-hidden="true"><use href="#i-library"/></svg><span class="nav-label">Thư viện kanji</span><em id="navCount">0</em></button>
         </nav>
         <div class="side-quote">
+          <button class="quote-edit" id="editQuoteBtn" type="button" aria-label="Chỉnh lời nhắn cá nhân" title="Chỉnh lời nhắn cá nhân"><svg class="icon" aria-hidden="true"><use href="#i-brush"/></svg></button>
           <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <p>Chậm một nét,<br />nhớ thêm một chữ.</p>
-          <small>Mỗi ngày một chút, bạn nhé.</small>
+          <p id="quoteMain">Chậm một nét,<br />nhớ thêm một chữ.</p>
+          <small id="quoteSub">Mỗi ngày một chút, bạn nhé.</small>
         </div>
         <div class="side-tools">
           <div class="theme-picker" role="group" aria-label="Chọn giao diện">
@@ -91,7 +92,6 @@
               </div>
               <div class="writing-foot">
                 <div id="recognitionResult" class="recognition-result" role="status" aria-live="polite"></div>
-                <p>Không cần hoàn hảo, cứ viết theo cách bạn nhớ.</p>
                 <div id="strokeArea"></div>
               </div>
             </div>
@@ -108,7 +108,6 @@
               <small id="progressNote">Tiến độ ghi nhớ theo các cấp độ đang chọn.</small>
             </div>
           </div>
-          <p class="tip"><b>Mẹo nhỏ:</b> hãy thử viết ra trước khi xem đáp án. Việc chủ động nhớ lại sẽ giúp bạn ghi nhớ lâu hơn!</p>
         </section>
         <section class="page hidden" id="libraryPage">
           <div class="page-head">
@@ -251,6 +250,13 @@
       <div class="modal-box"><div class="modal-head"><div><h2 id="importTitle">Xem trước dữ liệu</h2></div><button class="icon-btn" id="closeImport" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
         <p class="modal-description" id="importSummary"></p><p class="modal-description">Gộp: giữ nguyên chữ đang có, chỉ thêm chữ mới. Thay thế: dùng hoàn toàn dữ liệu từ tệp. Nên xuất bản sao lưu trước khi thay thế.</p>
         <div class="modal-actions"><button type="button" class="secondary" id="cancelImport">Hủy</button><button type="button" class="secondary" id="replaceImport">Thay thế</button><button type="button" class="primary" id="mergeImport">Gộp dữ liệu</button></div>
+      </div>
+    </div>
+    <div class="modal hidden" id="quoteModal" role="dialog" aria-modal="true" aria-labelledby="quoteTitle">
+      <div class="modal-box"><div class="modal-head"><h2 id="quoteTitle">Lời nhắn cá nhân</h2><button class="icon-btn" id="closeQuote" type="button" aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+        <p class="modal-description">Nhập lời nhắn, hoặc để trống nếu không muốn hiển thị nội dung. Lưu trên trình duyệt này.</p>
+        <form id="quoteForm"><div class="form-grid quote-form"><label class="full">Lời nhắn<textarea id="quoteMainInput" maxlength="180" rows="3" placeholder="Viết lời nhắn của bạn"></textarea></label><label class="full">Dòng nhỏ (tùy chọn)<input id="quoteSubInput" maxlength="100" placeholder="Viết thêm một dòng" /></label></div>
+        <div class="modal-actions"><button type="button" class="secondary" id="cancelQuote">Hủy</button><button type="submit" class="primary">Lưu lời nhắn</button></div></form>
       </div>
     </div>
     <div class="modal hidden" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">

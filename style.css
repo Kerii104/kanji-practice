@@ -98,9 +98,9 @@ nav { display: grid; gap: 4px; }
 .nav em { margin-left: auto; padding: 1px 7px; border-radius: 99px; background: var(--surface-2); font-size: 11px; font-style: normal; }
 .nav:hover, .side-btn:hover { background: var(--surface-2); color: var(--ink); }
 .nav.active { background: var(--soft); color: var(--ink); box-shadow: inset 3px 0 0 var(--accent); }
-.side-quote { margin-top: auto; padding: 15px 14px; border-radius: 14px; background: var(--surface-2); }
-.side-quote p { font-size: 14px; font-weight: 600; line-height: 1.55; margin-bottom: 4px; }
-.side-quote small { color: var(--muted); font-size: 11px; }
+.side-quote { position:relative; margin-top: auto; padding: 15px 42px 15px 14px; border-radius: 14px; background: var(--surface-2); }
+.side-quote p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; line-height: 1.55; margin-bottom: 4px; }
+.side-quote small { overflow-wrap: anywhere; color: var(--muted); font-size: 11px; }
 .side-tools { display: grid; gap: 2px; }
 .theme-picker { padding: 4px 12px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
 .theme-title { display: block; color: var(--muted); font-size: 11px; margin-bottom: 8px; white-space: nowrap; }
@@ -169,7 +169,6 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
 .writing-foot { padding-top: 14px; text-align: center; color: var(--muted); font-size: 12px; }
 .recognition-result { color: var(--ink); font-weight: 600; margin-bottom: 8px; }
 .recognition-result:empty { display: none; }
-.writing:has(.stroke-area) .writing-foot > p { display: none; }
 
 .after { padding-top: 12px; }
 .status { text-align: center; color: var(--muted); font-size: 12px; margin-bottom: 10px; }
@@ -202,8 +201,6 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
 .progress-track { height: 8px; margin: 8px 0 6px; overflow: hidden; border-radius: 99px; background: var(--soft); }
 .progress-track div { height: 100%; width: 0; border-radius: 99px; background: var(--accent); transition: width .35s; }
 .progress small { display: block; color: var(--muted); font-size: 11px; }
-.tip { margin-top: 14px; padding: 0 4px; color: var(--muted); font-size: 12px; }
-.tip b { color: var(--ink); }
 
 /* 6. Thư viện */
 .library-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
@@ -307,7 +304,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
   .app { display: block; }
   .sidebar { position: static; width: auto; display: block; padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
   .brand-icon { width: 34px; height: 34px; border-radius: 10px; font-size: 19px; }
-  .brand small, .side-quote, .sidebar-toggle, .theme-title, .side-btn span { display: none; }
+  .brand small, .sidebar-toggle, .theme-title, .side-btn span { display: none; }
   .brand { min-height: 36px; }
   .side-tools { position: absolute; top: 10px; right: 10px; display: flex; align-items: center; gap: 4px; }
   .theme-picker { padding: 0; margin: 0; border: 0; }
@@ -319,7 +316,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
   .nav.active, :root[data-theme="miku"] .nav.active { box-shadow: none; }
   main { margin: 0; }
   .page { padding: 12px 12px calc(var(--tabbar) + 28px); }
-  #practicePage { padding-bottom: calc(var(--tabbar) + 90px); }
+  #practicePage { padding-bottom: calc(var(--tabbar) + 28px); }
   #practicePage .page-head { gap: 10px; margin-bottom: 12px; }
   #practicePage h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #practicePage .filters { width: 100%; flex-wrap: nowrap; }
@@ -342,7 +339,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
   .status { margin-bottom: 0; }
   .status:has(+ .focus-action) { display: none; }
   .focus-action { margin: 8px 0 0; }
-  .exercise-actions { position: fixed; inset: auto 0 var(--tabbar); z-index: 5; flex-wrap: nowrap; padding: 8px 10px; background: var(--surface); border-top: 1px solid var(--line); }
+  .exercise-actions { position: static; flex-wrap: nowrap; padding: 8px 0 0; background: transparent; border: 0; }
   .exercise-actions > button { flex: 1 1 0; min-width: 0; padding-inline: 10px; }
   .exercise-secondary-actions { flex: 0 0 auto; }
   .exercise-secondary-actions > button { padding-inline: 11px; }
@@ -377,3 +374,41 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Từ vựng minh họa: nằm dưới ô kanji, tách biệt với thứ tự nét dưới bảng viết. */
+.vocab-area { margin: 14px 0 0; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); text-align: left; }
+.vocab-head { margin-bottom: 12px; }
+.vocab-area h3 { margin: 0; color: var(--ink); font-size: 16px; line-height: 1.45; }
+.vocab-head p { margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.vocab-content { min-height: 42px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+.vocab-list { list-style: none; display: grid; gap: 8px; margin: 0; padding: 0; counter-reset: vocabulary; }
+.vocab-list li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 9px; align-items: start; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow-wrap: anywhere; }
+.vocab-number { padding-top: 4px; color: var(--muted); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.vocab-entry { min-width: 0; }
+.vocab-japanese { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; }
+.vocab-word { color: var(--ink); font: 600 21px/1.5 var(--jp); }
+.vocab-reading { display: inline-flex; align-items: center; min-height: 26px; padding: 2px 8px; border-radius: 6px; background: var(--soft); color: var(--accent); font: 14px/1.45 var(--jp); }
+.vocab-meaning { margin-top: 4px; color: var(--ink); font-size: 14px; line-height: 1.65; }
+.vocab-empty { padding: 10px 0; color: var(--muted); }
+.vocab-source { margin-top: 10px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.vocab-loading { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; }
+.vocab-spinner { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: vocab-spin .8s linear infinite; }
+@keyframes vocab-spin { to { transform: rotate(360deg); } }
+@media (max-width: 760px) {
+  .vocab-area { margin-bottom: 12px; padding: 12px; }
+  .vocab-list li { padding: 9px 10px; }
+}
+@media (max-width: 380px) {
+  .vocab-head { margin-bottom: 10px; }
+  .vocab-list li { grid-template-columns: 20px minmax(0, 1fr); gap: 7px; }
+}
+
+.quote-form textarea { display:block; width:100%; min-height:85px; resize:vertical; margin-top:6px; padding:10px 11px; border:1px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink); font:inherit; font-size:14px; }
+
+
+.quote-edit { position:absolute; top:7px; right:7px; width:22px; height:22px; display:grid; place-items:center; padding:0; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--muted); cursor:pointer; }
+.quote-edit .icon { width:12px; height:12px; }
+.quote-edit:hover { color:var(--accent); border-color:var(--accent); }
+.quote-edit:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+.side-quote.quote-empty { min-height:44px; }
+@media (max-width:760px) { .side-quote { margin:8px 0 0; padding:9px 42px 9px 11px; } .side-quote p { font-size:12px; } .side-quote small { font-size:11px; } .side-quote .eq { display:none !important; } }
