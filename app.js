@@ -486,6 +486,12 @@ async function loadVocabulary(item) {
     }
   }
 }
+// Tải sẵn từ vựng (khoảng 166 KB nén) lúc trình duyệt rảnh để lần xem đáp án đầu tiên hiện ngay.
+if (!navigator.connection?.saveData) {
+  const warm = () => getVocabulary().catch(() => {});
+  if ("requestIdleCallback" in window) requestIdleCallback(warm, { timeout: 4000 });
+  else setTimeout(warm, 2500);
+}
 // 4. Tải SVG thứ tự nét từ KanjiVG
 let strokeRequest = 0;
 // Lưu SVG đã làm sạch trong phiên để không tải lại khi quay lại cùng chữ.
@@ -860,7 +866,9 @@ document.querySelectorAll(".modal").forEach(
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
   closeImport();
+  const quoteWasOpen = !$("quoteModal").classList.contains("hidden");
   document.querySelectorAll(".modal").forEach((m) => m.classList.add("hidden"));
+  if (quoteWasOpen) $("editQuoteBtn").focus();
   $("levelPicker").open = false;
 });
 // 9. Bảng tập viết bằng chuột hoặc cảm ứng
