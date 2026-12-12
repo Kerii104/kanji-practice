@@ -50,7 +50,7 @@ try {
 const needsSeed = !Array.isArray(items) || [kanshudoMigration, n3Migration, n2n1Migration].some((flag) => !localStorage.getItem(flag));
 if (needsSeed) {
   try {
-    await loadScript("kanshudo-data.js?v=20261210-1");
+    await loadScript("kanshudo-data.js?v=20261211-1");
   } catch {
     document.getElementById("exerciseContent").innerHTML = '<div class="empty"><b>Không tải được dữ liệu kanji.</b>Hãy kiểm tra kết nối rồi tải lại trang. Dữ liệu của bạn chưa bị thay đổi.</div>';
     return;
@@ -836,7 +836,6 @@ canvas.onpointerdown = (e) => {
   ctx.lineTo(lastPoint[0] + 0.1, lastPoint[1] + 0.1);
   ctx.stroke();
   $("canvasHint").style.display = "none";
-  warmRecognizer();
 };
 canvas.onpointermove = (e) => {
   if (e.pointerId !== activePointer) return;
@@ -867,16 +866,6 @@ $("clearCanvas").onclick = clearCanvas;
 const ortBase = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
 const modelUrl = "recognition/char_classifier.onnx";
 const labelsUrl = "recognition/char_classifier_labels.txt";
-let recognizerWarmed = false;
-// Khi bắt đầu viết, tải sẵn các tệp vào bộ nhớ đệm (không khởi chạy mô hình để nét viết không bị khựng).
-function warmRecognizer() {
-  if (recognizerWarmed || navigator.connection?.saveData) return;
-  recognizerWarmed = true;
-  for (const url of [ortBase + "ort.wasm.min.js", ortBase + "ort-wasm-simd-threaded.wasm", modelUrl, labelsUrl]) {
-    // Dùng fetch vì Safari không hỗ trợ <link rel="prefetch">; đọc hết nội dung để trình duyệt lưu đệm.
-    fetch(url, { priority: "low" }).then((response) => response.arrayBuffer()).catch(() => {});
-  }
-}
 let recognizerPromise = null;
 async function getRecognizer() {
   if (recognizerPromise) return recognizerPromise;

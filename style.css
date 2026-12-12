@@ -216,7 +216,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
 .library-list { display: grid; gap: 8px; }
 .list-row {
   display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; background: var(--surface);
-  border: 1px solid var(--line); border-radius: 14px; content-visibility: auto; contain-intrinsic-size: auto 78px;
+  border: 1px solid var(--line); border-radius: 14px;
 }
 .list-kanji { width: 56px; height: 56px; flex: none; display: grid; place-items: center; border: 1px solid var(--guide); border-radius: var(--radius-sm); background: var(--paper); color: var(--pen); font: 600 32px/1 var(--jp); }
 .list-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -260,15 +260,12 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
 
 /* 8. Giao diện Hatsune Miku: sân khấu tối, xanh ngọc điểm hồng, thanh nhịp nhạc. */
 .eq { display: none; }
-:root[data-theme="miku"] body { background: radial-gradient(900px 480px at 85% -10%, #39c5bb24, transparent 70%), radial-gradient(700px 420px at 15% 110%, #ff6fae1a, transparent 70%), var(--bg); background-attachment: fixed; }
 :root[data-theme="miku"] .brand-icon { background: linear-gradient(135deg, #39c5bb 0 62%, #ff6fae); }
 :root[data-theme="miku"] .brand-icon::before { content: "♪"; font-size: 26px; }
 :root[data-theme="miku"] .card { border-top-color: transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(90deg, #39c5bb, #39c5bb 55%, #ff6fae) border-box; border-width: 2px 1px 1px; border-color: transparent; box-shadow: var(--shadow); }
 :root[data-theme="miku"] .primary { box-shadow: 0 3px 0 var(--pink); }
 :root[data-theme="miku"] .badge { background: var(--pink); color: #2b0614; }
 :root[data-theme="miku"] .nav.active { box-shadow: inset 3px 0 0 var(--pink); }
-:root[data-theme="miku"] .pad { box-shadow: 0 0 26px -8px #39c5bb80; }
-:root[data-theme="miku"] .revealed { text-shadow: 0 0 22px #39c5bb99; }
 :root[data-theme="miku"] .progress-track div { background: linear-gradient(90deg, #39c5bb, #ff6fae); }
 :root[data-theme="miku"] .eq { display: flex; align-items: flex-end; gap: 3px; height: 26px; margin-bottom: 10px; }
 .eq i { flex: 1; height: 35%; border-radius: 2px; background: var(--accent); transform-origin: bottom; }
@@ -358,7 +355,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
   .progress { margin-top: 14px; padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--line); }
   .search { flex-basis: 100%; }
   .library-toolbar .control, .library-toolbar .secondary { flex: 1 1 40%; padding-inline: 9px; }
-  .list-row { flex-wrap: wrap; gap: 8px 12px; contain-intrinsic-size: auto 124px; }
+  .list-row { flex-wrap: wrap; gap: 8px 12px; }
   .list-info { min-width: 55%; }
   .row-actions { flex: 1 1 100%; justify-content: space-between; }
   .row-btn { padding-inline: 5px; }
